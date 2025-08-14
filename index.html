@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Matatag G7 — SI Units & Solutions (Live Leaderboard)</title>
+<style>
+  :root{
+    --easy:#e8f4ff;     /* light sky */
+    --normal:#e9fbf1;   /* mint */
+    --hard:#efe9ff;     /* lavender */
+    --expert:#ffe9f2;   /* blush */
+    --ink:#0f172a;
+    --card:#ffffff;
+    --accent:#2563eb;   /* primary */
+    --accent2:#7c3aed;  /* gradient */
+    --muted:#64748b;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink); font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    display:flex; min-height:100vh; transition:background .35s ease; background:#f4f6fb;
+  }
+  /* Layout */
+  #left{flex:3;padding:28px;display:flex;flex-direction:column;gap:18px}
+  #right{flex:1;background:#0a1222;color:#e5ecff;padding:18px;min-width:280px}
+  .card{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 10px 28px rgba(16,24,40,.08);animation:fadeIn .35s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)}}
+  h1{margin:0;font-size:22px;text-align:center}
+  h2{margin:0 0 8px;font-size:18px}
+  .muted{color:var(--muted);font-size:13px;text-align:center;margin-top:6px}
+
+  /* Login */
+  #loginRow{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+  #playerName{padding:10px 12px;border-radius:12px;border:1px solid #e6e9ef;width:280px;font-size:15px}
+
+  /* Quiz */
+  #meta{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  #scoreBox{font-weight:700}
+  #progress{font-size:13px;color:#64748b}
+  #timerBar{height:10px;border-radius:999px;background:#e8edff;overflow:hidden;margin-top:10px}
+  #timerFill{height:100%;width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s linear}
+
+  #questionTitle{margin:12px 0;font-size:18px}
+  .options label{
+    display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;
+    border:1px solid #e6e9f3;margin:8px 0;cursor:pointer;transition:transform .06s, background .12s, border-color .12s;
+    background:#fbfcff;
+  }
+  .options label:hover{transform:translateY(-2px); border-color:#cbd5ff; background:#f2f6ff}
+  .options input{appearance:none;width:18px;height:18px;border-radius:50%;border:2px solid #cbd5e1;display:inline-block}
+  .options input:checked{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 6px rgba(37,99,235,.12)}
+  button{
+    padding:10px 18px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-weight:700;cursor:pointer
+  }
+  button:hover{filter:brightness(0.95)}
+
+  /* Leaderboard */
+  #leaderboardList{padding-left:18px;margin:10px 0 0}
+  #leaderboardList li{
+    padding:10px;border-radius:10px;margin-bottom:8px;
+    background:linear-gradient(90deg,#0b1530,#0f1c3f);
+    display:flex;justify-content:space-between;align-items:center
+  }
+  #leaderboardList li.me{background:linear-gradient(90deg,#ffe57a,#ffd36a);color:#0b0b0b;font-weight:800}
+  .rank-pill{
+    background:#0b0f1a;color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;margin-left:10px
+  }
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .legend .pill{padding:6px 10px;border-radius:999px;background:#101a30;border:1px solid #1f2a45;font-size:12px;color:#cde}
+  .small{font-size:12px;color:#9aa4b2}
+  .side-heading{font-weight:700;margin:12px 0 6px}
+  .err{color:#ef4444;font-size:12px;margin-top:8px;display:none}
+
+  /* Results */
+  #resultBadge{
+    display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+    background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-weight:800
+  }
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{padding:10px;border-bottom:1px solid #eef2f7;text-align:left}
+  th{background:#f7f8fc;font-weight:700}
+  tr:last-child td{border-bottom:none}
+
+  @media (max-width:900px){body{flex-direction:column}#right{order:-1}}
+</style>
+</head>
+<body>
+
+<!-- LEFT -->
+<div id="left">
+  <!-- Login -->
+  <div class="card" id="loginCard">
+    <h1>Matatag G7 Quiz</h1>
+    <p class="muted">SI Units • Solutes & Solvents — 30 questions</p>
+    <div id="loginRow" style="margin-top:12px">
+      <input id="playerName" placeholder="Enter display name (no real names)" />
+      <button id="startBtn">Start</button>
+    </div>
+    <p class="small" style="text-align:center;margin-top:10px">Your score updates the global tallyboard live after each question.</p>
+    <div id="errorBox" class="err"></div>
+  </div>
+
+  <!-- Quiz -->
+  <div class="card" id="quizCard" style="display:none">
+    <div id="meta">
+      <div>
+        <div id="welcome" style="font-weight:700">Good luck!</div>
+        <div id="progress" class="muted">Q 1 / 30</div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div id="scoreBox">Score: <span id="score">0</span></div>
+        <div class="small">Rank: <span id="rank">Beginner</span></div>
+      </div>
+    </div>
+
+    <div id="timerBar"><div id="timerFill"></div></div>
+    <div class="muted" style="margin-top:8px;text-align:right">Time: <span id="timeLeft">0</span>s</div>
+
+    <div id="questionArea" style="margin-top:12px">
+      <div id="questionTitle">Question will appear here</div>
+      <div id="options" class="options"></div>
+      <div style="text-align:center;margin-top:12px">
+        <button id="nextBtn">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="card" id="resultCard" style="display:none">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <div id="resultBadge">Your Results</div>
+      <div style="font-size:18px;font-weight:800;text-align:center">
+        <span id="resultName"></span> — <span id="resultScore"></span> pts
+      </div>
+      <div class="muted" style="text-align:center">Rank: <strong id="resultRank">—</strong></div>
+      <div class="muted" id="toGM" style="text-align:center"></div>
+    </div>
+
+    <!-- Per-difficulty breakdown -->
+    <div style="margin-top:14px">
+      <h3 style="margin:0 0 6px">Your Breakdown by Difficulty</h3>
+      <table id="breakdownTable">
+        <thead>
+          <tr><th>Difficulty</th><th>Correct</th><th>Points Each</th><th>Total Points</th></tr>
+        </thead>
+        <tbody></tbody>
+        <tfoot>
+          <tr><th colspan="3" style="text-align:right">Grand Total</th><th id="breakdownGrand">0</th></tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Rank ranges table -->
+    <div style="margin-top:14px">
+      <h3 style="margin:0 0 6px">Rank Scoring Table (Whole-number ranges)</h3>
+      <p class="small" style="margin:0 0 6px">Use this as your target for your next playthrough.</p>
+      <table>
+        <thead>
+          <tr><th>Rank</th><th>Score Range</th><th>Tip</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Beginner</td><td>0–29</td><td>Warm up with Easy/Normal.</td></tr>
+          <tr><td>Amateur</td><td>30–69</td><td>Stack Normal answers.</td></tr>
+          <tr><td>Intermediate</td><td>70–149</td><td>Mix in some Hard.</td></tr>
+          <tr><td>Professional</td><td>150–239</td><td>Hit Hard consistently.</td></tr>
+          <tr><td>Master</td><td>240–299</td><td>Add some Expert streaks.</td></tr>
+          <tr><td>Grandmaster</td><td>300+</td><td>Near-perfect run!</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:10px;margin-top:16px">
+      <button id="playAgain">Play again</button>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT -->
+<div id="right">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2>Live Tallyboard</h2>
+    <div class="small">Updates instantly</div>
+  </div>
+  <ol id="leaderboardList"></ol>
+
+  <div class="side-heading">Rank Legend (Percentile)</div>
+  <div class="legend">
+    <div class="pill">Top 5% — Grandmaster</div>
+    <div class="pill">Next 15% — Master</div>
+    <div class="pill">Next 30% — Professional</div>
+    <div class="pill">Next 30% — Intermediate</div>
+    <div class="pill" style="grid-column:1/3">Bottom 20% — Amateur</div>
+  </div>
+  <div class="small" style="margin-top:10px">
+    Leaderboard ranks are percentile-based and adjust automatically as more players join.
+  </div>
+</div>
+
+<!-- Firebase compat SDKs (no bundler needed) -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+/* ================= Firebase (compat) ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyBd0mPM4Xuklmuc2Nu8PwcA7ihrlgb1wxw",
+  authDomain: "sciencequiz-da992.firebaseapp.com",
+  projectId: "sciencequiz-da992",
+  storageBucket: "sciencequiz-da992.appspot.com", /* fixed */
+  messagingSenderId: "710297911017",
+  appId: "1:710297911017:web:101b957fd224806b233a78",
+  measurementId: "G-CEXMGVEP37"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const boardCol = db.collection("leaderboard");
+
+/* ================= Quiz settings ================= */
+const difficulty = {
+  easy:   {time:30, points:1,  color:getVar('--easy')},
+  normal: {time:25, points:3,  color:getVar('--normal')},
+  hard:   {time:15, points:7,  color:getVar('--hard')},
+  expert: {time:10, points:10, color:getVar('--expert')}
+};
+function numericRank(score){
+  if(score >= 300) return "Grandmaster";
+  if(score >= 240) return "Master";
+  if(score >= 150) return "Professional";
+  if(score >= 70)  return "Intermediate";
+  if(score >= 30)  return "Amateur";
+  return "Beginner";
+}
+function rankFromPercentile(p){
+  if(p >= 0.95) return "Grandmaster";
+  if(p >= 0.80) return "Master";
+  if(p >= 0.50) return "Professional";
+  if(p >= 0.20) return "Intermediate";
+  return "Amateur";
+}
+
+/* 30 questions (G7 Matatag) */
+const questions = [
+  // EASY (6)
+  {q:"What is the SI unit of length?", options:["Meter","Liter","Gram","Inch"], a:0, difficulty:"easy"},
+  {q:"What is the SI unit of mass?", options:["Kilogram","Gram","Newton","Pound"], a:0, difficulty:"easy"},
+  {q:"What is the SI unit of time?", options:["Second","Minute","Hour","Day"], a:0, difficulty:"easy"},
+  {q:"In saltwater, which is the solute?", options:["Salt","Water","Ice","Steam"], a:0, difficulty:"easy"},
+  {q:"In sugar water, which is the solvent?", options:["Sugar","Water","Salt","Juice"], a:1, difficulty:"easy"},
+  {q:"Which is a homogeneous mixture?", options:["Saltwater","Sand in water","Oil and water","Muddy water"], a:0, difficulty:"easy"},
+
+  // NORMAL (8)
+  {q:"SI unit of electric current is…", options:["Volt","Ampere","Ohm","Watt"], a:1, difficulty:"normal"},
+  {q:"SI unit of temperature (base unit) is…", options:["Kelvin","Celsius","Fahrenheit","Rankine"], a:0, difficulty:"normal"},
+  {q:"SI unit of amount of substance is…", options:["Gram","Mole","Dozen","Liter"], a:1, difficulty:"normal"},
+  {q:"The substance that gets dissolved is the…", options:["Solvent","Solute","Residue","Colloid"], a:1, difficulty:"normal"},
+  {q:"Brass is a solid solution of copper and…", options:["Tin","Zinc","Iron","Silver"], a:1, difficulty:"normal"},
+  {q:"Air is mostly a solution of gases where the solvent is…", options:["Oxygen","Nitrogen","Carbon dioxide","Argon"], a:1, difficulty:"normal"},
+  {q:"Which mixture scatters light (Tyndall effect)?", options:["Solution","Colloid","Compound","Alloy"], a:1, difficulty:"normal"},
+  {q:"Which process usually increases the rate of dissolving a solid in liquid?", options:["Stirring","Cooling","Using larger crystals","Covering"], a:0, difficulty:"normal"},
+
+  // HARD (8)
+  {q:"SI derived unit of force is…", options:["Joule","Newton","Pascal","Watt"], a:1, difficulty:"hard"},
+  {q:"SI unit of pressure is…", options:["Bar","Pascal","Torr","Atmosphere"], a:1, difficulty:"hard"},
+  {q:"SI unit of energy is…", options:["Joule","Newton","Watt","Volt"], a:0, difficulty:"hard"},
+  {q:"SI unit of power is…", options:["Watt","Volt","Ampere","Joule"], a:0, difficulty:"hard"},
+  {q:"A solution that can still dissolve more solute at a given temperature is…", options:["Saturated","Unsaturated","Supersaturated","Colloid"], a:1, difficulty:"hard"},
+  {q:"Which usually decreases the solubility of gases in liquids?", options:["Increasing temperature","Increasing pressure","Cooling","Stirring gently"], a:0, difficulty:"hard"},
+  {q:"Which term describes two liquids that mix in any proportion?", options:["Miscible","Immiscible","Insoluble","Saturated"], a:0, difficulty:"hard"},
+  {q:"What do we call a mixture where particles settle over time?", options:["Solution","Colloid","Suspension","Alloy"], a:2, difficulty:"hard"},
+
+  // EXPERT (8)
+  {q:"SI base unit of luminous intensity is…", options:["Lux","Candela","Lumen","Nit"], a:1, difficulty:"expert"},
+  {q:"SI unit of electric charge is…", options:["Coulomb","Farad","Tesla","Henry"], a:0, difficulty:"expert"},
+  {q:"SI unit of frequency is…", options:["Becquerel","Hertz","Radian","Gray"], a:1, difficulty:"expert"},
+  {q:"Which quantity is measured in molarity (M)?", options:["Mass percent","Moles of solute per liter of solution","Moles of solute per kg of solvent","Volume percent"], a:1, difficulty:"expert"},
+  {q:"A supersaturated solution is…", options:["At maximum solute","Below max solute","Above normal solubility and unstable","Pure solvent"], a:2, difficulty:"expert"},
+  {q:"Which change most increases solubility of most solid solutes in water?", options:["Lowering temperature","Raising temperature","Decreasing surface area","Removing stirring"], a:1, difficulty:"expert"},
+  {q:"Which is a correct SI prefix relationship?", options:["1 km = 100 m","1 mg = 10⁻³ g","1 cm = 10 m","1 μm = 10⁻⁹ m"], a:1, difficulty:"expert"},
+  {q:"What type of mixture is mayonnaise?", options:["Solution","Suspension","Colloid (emulsion)","Compound"], a:2, difficulty:"expert"}
+];
+
+/* ================= State & DOM ================= */
+let player = "";
+let idx = 0;
+let score = 0;
+let timerId = null;
+let timeLeft = 0;
+
+const loginCard = document.getElementById('loginCard');
+const quizCard  = document.getElementById('quizCard');
+const resultCard= document.getElementById('resultCard');
+
+const startBtn  = document.getElementById('startBtn');
+const playerNameInput = document.getElementById('playerName');
+
+const welcome   = document.getElementById('welcome');
+const progress  = document.getElementById('progress');
+const questionTitle = document.getElementById('questionTitle');
+const optionsWrap   = document.getElementById('options');
+const nextBtn   = document.getElementById('nextBtn');
+
+const timerFill = document.getElementById('timerFill');
+const timeLeftEl= document.getElementById('timeLeft');
+
+const scoreEl   = document.getElementById('score');
+const rankEl    = document.getElementById('rank');
+
+const leaderboardList = document.getElementById('leaderboardList');
+
+const resultName  = document.getElementById('resultName');
+const resultScore = document.getElementById('resultScore');
+const resultRank  = document.getElementById('resultRank');
+const toGM        = document.getElementById('toGM');
+const playAgain   = document.getElementById('playAgain');
+
+/* Breakdown counters */
+const totalsByDiff = { easy:0, normal:0, hard:0, expert:0 };
+const correctByDiff= { easy:0, normal:0, hard:0, expert:0 };
+for(const q of questions){ totalsByDiff[q.difficulty]++; }
+
+/* Helpers */
+function getVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim() }
+function escapeHTML(s){ return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function showError(msg){ const e=document.getElementById('errorBox'); e.textContent=msg; e.style.display='block'; setTimeout(()=>e.style.display='none',4000); }
+
+/* Flow */
+startBtn.onclick = async () => {
+  const name = playerNameInput.value.trim();
+  if(!name){ showError('Please enter a display name'); return; }
+  player = name.slice(0,32);
+  loginCard.style.display='none';
+  quizCard.style.display='block';
+  welcome.innerText = `Good luck, ${escapeHTML(player)}!`;
+
+  // create/merge doc so they show up immediately
+  await setPlayerDoc(player, 0, false);
+
+  // live board
+  listenLeaderboard(player);
+
+  // start
+  loadQuestion();
+};
+
+nextBtn.onclick = () => submitAndNext(false);
+
+playAgain.onclick = () => {
+  idx=0; score=0;
+  for(const k in correctByDiff) correctByDiff[k]=0;
+  updateScoreUI(); rankEl.innerText = 'Beginner';
+  resultCard.style.display='none';
+  loginCard.style.display='block';
+  document.body.style.background = '#f4f6fb';
+};
+
+/* Render & timer */
+function loadQuestion(){
+  if(idx >= questions.length){ return finish(); }
+  const q = questions[idx];
+  progress.innerText = `Q ${idx+1} / ${questions.length}`;
+  questionTitle.innerText = q.q;
+  optionsWrap.innerHTML = q.options.map((opt,i)=>`<label><input type="radio" name="ans" value="${i}"> ${escapeHTML(opt)}</label>`).join('');
+  document.body.style.background = difficulty[q.difficulty].color;
+  startTimer(difficulty[q.difficulty].time, ()=>submitAndNext(true));
+  updateScoreUI();
+}
+
+function startTimer(seconds, onExpire){
+  clearInterval(timerId);
+  timeLeft = seconds;
+  updateTimerUI();
+  timerId = setInterval(()=>{
+    timeLeft--;
+    updateTimerUI();
+    if(timeLeft<=0){ clearInterval(timerId); onExpire(); }
+  },1000);
+}
+function updateTimerUI(){
+  const q = questions[Math.min(idx, questions.length-1)];
+  const total = q ? difficulty[q.difficulty].time : 1;
+  const pct = Math.max(0, (timeLeft/total)*100);
+  timerFill.style.width = pct + '%';
+  timeLeftEl.innerText = timeLeft;
+}
+
+async function submitAndNext(auto=false){
+  clearInterval(timerId);
+  const q = questions[idx];
+  const sel = document.querySelector('input[name="ans"]:checked');
+  if(!auto && !sel){ showError('Please pick an answer or wait for the timer'); return; }
+  if(sel && parseInt(sel.value,10) === q.a){
+    score += difficulty[q.difficulty].points;
+    correctByDiff[q.difficulty] = (correctByDiff[q.difficulty]||0) + 1;
+  }
+  idx++;
+  updateScoreUI();
+
+  // save progress each question
+  await setPlayerDoc(player, score, false);
+
+  if(idx < questions.length) loadQuestion();
+  else finish();
+}
+
+function updateScoreUI(){
+  scoreEl.innerText = score;
+  rankEl.innerText  = numericRank(score);
+}
+
+/* Finish */
+async function finish(){
+  clearInterval(timerId);
+  quizCard.style.display='none';
+  resultCard.style.display='block';
+
+  resultName.innerText = player;
+  resultScore.innerText= score;
+  const nRank = numericRank(score);
+  resultRank.innerText = nRank;
+
+  const needGM = Math.max(0, 300 - score);
+  toGM.innerHTML = needGM>0 ? `Need <strong>${needGM}</strong> more points to reach <strong>Grandmaster</strong>.` : `You reached <strong>Grandmaster</strong>!`;
+
+  // breakdown table
+  const tbody = document.querySelector('#breakdownTable tbody');
+  const rows = ['easy','normal','hard','expert'].map(key=>{
+    const label = key[0].toUpperCase()+key.slice(1);
+    const correct = correctByDiff[key]||0;
+    const each = difficulty[key].points;
+    const subtotal = correct*each;
+    return `<tr><td>${label}</td><td>${correct} / ${totalsByDiff[key]}</td><td>${each}</td><td>${subtotal}</td></tr>`;
+  }).join('');
+  tbody.innerHTML = rows;
+  document.getElementById('breakdownGrand').innerText = score;
+
+  // final write (mark finished)
+  await setPlayerDoc(player, score, true);
+}
+
+/* Firestore helpers */
+function sanitizeId(name){ return name.replace(/[^\w\-]/g,"_").slice(0,40); }
+async function setPlayerDoc(nameValue, scoreValue, finished){
+  try{
+    const id = sanitizeId(nameValue);
+    await boardCol.doc(id).set({
+      name: nameValue,
+      score: Number(scoreValue)||0,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      finished: !!finished
+    }, { merge:true });
+  }catch(e){
+    console.error(e);
+    showError('Could not save to leaderboard (check Firestore rules).');
+  }
+}
+
+/* Live leaderboard (percentile badges) */
+function listenLeaderboard(highlightName=""){
+  boardCol.orderBy('score','desc').onSnapshot(snap=>{
+    const all=[];
+    snap.forEach(ds=> all.push({ id: ds.id, ...ds.data() }));
+    if(all.length===0){
+      leaderboardList.innerHTML = '<li class="small">No scores yet</li>';
+      return;
+    }
+    all.sort((a,b)=> (b.score||0)-(a.score||0));
+    const n=all.length;
+    const top = all.slice(0,12);
+    leaderboardList.innerHTML = top.map(row=>{
+      const index = all.findIndex(x=>x.id===row.id);
+      const percentile = n===1 ? 1 : (n - index) / n; // 1 for top
+      const pr = rankFromPercentile(percentile);
+      const me = row.name === highlightName ? ' class="me"' : '';
+      const score = Number(row.score)||0;
+      return `<li${me}>${escapeHTML(row.name)} — <strong>${score}</strong> <span class="rank-pill">${pr}</span></li>`;
+    }).join('');
+  }, err=>{
+    console.error(err);
+    showError('Failed to load leaderboard.');
+  });
+}
+</script>
+</body>
+</html>
